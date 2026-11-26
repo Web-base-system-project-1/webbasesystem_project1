@@ -5,7 +5,7 @@
 - Python 3.12 설치 확인: Mac은 `python3.12 --version`, Windows는 `py -3.12 --version`.
 - Node.js·npm 설치 확인: `node -v`, `npm -v`. 이 프로젝트는 Node 22.21.1과 npm 10.9.4에서 확인했습니다.
 - VS Code에서 `webbasesystem_project1` 자체를 폴더로 엽니다.
-- PR 검토 시 `feat/react-frontend` 브랜치를 사용하고, 병합 후에는 통합된 main을 사용합니다.
+- 통합 시연은 최신 `main`을 사용합니다. 새 PR을 검토할 때만 해당 PR의 브랜치를 사용합니다.
 - 아래 터미널은 모두 프로젝트 최상위 폴더에서 시작합니다.
 
 Python 설치·VS Code 설정 상세는 [setting.md](../setting.md)를 참고하세요.
@@ -92,3 +92,24 @@ npm run dev
 
 `npm run build`는 배포용 파일을 만드는 명령입니다. 평소 개발·시연에는 `npm run dev`를 사용합니다.
 현재 Vite 프록시는 개발용이며 최종 배포 방식은 별도 확정합니다.
+
+
+## 5. 최종 확인과 시연
+
+```bash
+# 프로젝트 최상위, Mac
+.venv/bin/python scripts/check_setup.py
+.venv/bin/python -m pytest -q
+.venv/bin/python scripts/check_release.py
+cd frontend
+npm test
+npm run lint
+npm run build
+```
+
+Windows에서는 앞의 `.venv/bin/python` 대신 `.\.venv\Scripts\python.exe`를 사용합니다. 나머지 경로와 npm 명령은 같습니다.
+`check_release.py`는 서버와 OpenAlex 키 없이 기본 v2 ZIP의 84개 실험 재계산, 42개 보정 비교와 보고서 평가표를 대조합니다. 성공/실패와 데이터 버전·해시는 `results/release-check.json`에 남습니다.
+
+[시연 순서](demo-guide.md)와 [최종 검증 기록](final-validation.md)을 함께 확인합니다. 화면 검증은 `npm run dev`를 사용하고, 빌드 성공을 API 연결 성공으로 간주하지 않습니다.
+
+프로젝트 폴더를 옮겼다면 `.venv`의 활성화·실행 파일에 예전 경로가 남을 수 있습니다. 새 위치에서 가상환경을 다시 만들고 고정 패키지를 설치한 뒤 `scripts/check_setup.py`를 실행합니다. 팀원 간에는 `.venv`·`node_modules`를 복사하지 않습니다.
