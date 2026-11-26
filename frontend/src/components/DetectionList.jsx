@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { buildAgreement } from '../utils/detectionAgreement'
 
 const labels = { zscore: 'Z-score', growth: '증가율' }
 const format = (value, detector) =>
@@ -11,8 +12,12 @@ const format = (value, detector) =>
 export default function DetectionList({ detections, onSelect }) {
   const [detector, setDetector] = useState('all')
   const [order, setOrder] = useState('year')
+  const [agreement, setAgreement] = useState('all')
   const [page, setPage] = useState(0)
+  const agreementFor = buildAgreement(detections)
   const rows = detections
+    .filter((row) => agreement === 'all' || (agreement === 'both'
+      ? agreementFor(row) === 'both' : ['zscore', 'growth'].includes(agreementFor(row))))
     .filter((row) => detector === 'all' || row.detector === detector)
     .toSorted((a, b) =>
       order === 'score'
@@ -53,6 +58,17 @@ export default function DetectionList({ detections, onSelect }) {
           </select>
         </label>
         <label>
+          방법 일치
+          <select value={agreement} onChange={(event) => {
+            setAgreement(event.target.value)
+            setPage(0)
+          }}>
+            <option value="all">전체</option>
+            <option value="both">두 방법 모두 탐지</option>
+            <option value="single">한 방법만 탐지</option>
+          </select>
+        </label>
+        <label>
           정렬
           <select
             value={order}
@@ -68,7 +84,8 @@ export default function DetectionList({ detections, onSelect }) {
       </div>
       <p className="detection-note">
         같은 연도라도 탐지 방법·임계값이 다르면 별도 결과입니다. 점수는 탐지
-        방법별로 비교합니다.
+        방법별로 비교합니다. 방법 일치는 같은 기관 쌍·분야·연도·시나리오·보정에서
+        Z-score와 증가율이 모두 탐지했는지 구분합니다. 표시 건수는 탐지 행 수입니다.
       </p>
       {pageCount > 1 && (
         <div className="pagination">
@@ -102,6 +119,7 @@ export default function DetectionList({ detections, onSelect }) {
                 <th scope="col">연도</th>
                 <th scope="col">기관 쌍 · 분야</th>
                 <th scope="col">탐지 방법</th>
+                <th scope="col">방법 일치</th>
                 <th scope="col">점수</th>
                 <th scope="col">임계값</th>
                 <th scope="col">공동논문 수</th>
@@ -126,6 +144,7 @@ export default function DetectionList({ detections, onSelect }) {
                       </button>
                     </td>
                     <td>{labels[row.detector] || row.detector}</td>
+                    <td>{{ both: '두 방법', zscore: 'Z-score만', growth: '증가율만' }[agreementFor(row)] || '—'}</td>
                     <td>{format(row.score, row.detector)}</td>
                     <td>{format(row.threshold, row.detector)}</td>
                     <td>{row.collab_count ?? '—'}</td>

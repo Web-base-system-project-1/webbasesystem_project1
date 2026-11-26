@@ -1,4 +1,5 @@
-// POST /api/whatif의 응답과 현재 데이터 버전을 확인한다.
+// What-if에서 실제 재계산할 수 있는 시나리오와 응답 버전을 확인한다.
+import { getData } from './client.js'
 
 export const DEFAULT_THRESHOLDS = { zscore: 2.5, growth: 1.0 }
 export const CORRECTION_RULES = {
@@ -49,4 +50,18 @@ export async function postWhatIf(settings, signal, expectedVersion) {
   if (expectedVersion && body.data_version !== expectedVersion)
     throw new Error('데이터가 바뀌었습니다. 새로고침해 주세요.')
   return body
+}
+
+// 주입 CSV의 이름만으로는 재현 가능한 실험인지 판단할 수 없다.
+export async function getWhatIfScenarios(signal, expectedVersion) {
+  let body
+  try {
+    body = await getData('/api/experiments', signal)
+  } catch (error) {
+    if (error.status === 409) return ['original']
+    throw error
+  }
+  if (expectedVersion && body.data_version !== expectedVersion)
+    throw new Error('데이터가 바뀌었습니다. 새로고침해 주세요.')
+  return [...new Set(['original', ...body.items.map((run) => run.scenario_id)])]
 }

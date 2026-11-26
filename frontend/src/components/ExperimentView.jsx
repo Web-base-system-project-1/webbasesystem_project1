@@ -143,7 +143,10 @@ export default function ExperimentView({ selection, version, onSelect }) {
       ) : !ready ? (
         <p role="status">기관 쌍을 먼저 선택해 주세요.</p>
       ) : current?.error ? (
-        <p role="alert">{current.error}</p>
+        <p role="alert">
+          {current.error}{' '}
+          <button onClick={() => setRetry((v) => v + 1)}>다시 불러오기</button>
+        </p>
       ) : !data ? (
         <p role="status">실험 결과를 불러오는 중입니다.</p>
       ) : (
