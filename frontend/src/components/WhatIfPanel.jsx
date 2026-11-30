@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { getData } from '../api/client'
 import {
   CORRECTION_RULES,
   DEFAULT_THRESHOLDS,
   defaultSettings,
+  getWhatIfScenarios,
   postWhatIf,
 } from '../api/whatif'
 
@@ -14,11 +14,11 @@ const correctionLabels = {
   require_share_increase: '협력 비중도 증가한 경우만',
 }
 const metricLabels = {
-  tp: '정탐', fp: '오탐', fn: '미탐',
+  tp: '정탐', fp: '실험상 오탐', fn: '미탐',
   precision: 'Precision', recall: 'Recall', f1: 'F1',
-  delay_mean: '평균 탐지 지연', decoy_fp: '미끼 오탐',
+  delay_mean: '평균 탐지 지연(년)', decoy_fp: '미끼 오탐',
 }
-const shown = ['tp', 'fp', 'fn', 'precision', 'recall', 'f1', 'decoy_fp']
+const shown = ['tp', 'fp', 'fn', 'precision', 'recall', 'f1', 'delay_mean', 'decoy_fp']
 
 const number = (value, digits = 3) =>
   value == null ? '—' : Number.isInteger(value) ? value : value.toFixed(digits)
@@ -29,7 +29,7 @@ export default function WhatIfPanel({ version, onSelect }) {
   const [settings, setSettings] = useState({
     ...defaultSettings(), scenario_id: 'step_x3',
   })
-  const [scenarios, setScenarios] = useState(['original'])
+  const [scenarios, setScenarios] = useState(null)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -37,12 +37,9 @@ export default function WhatIfPanel({ version, onSelect }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    getData('/api/scenarios', controller.signal)
-      .then((body) => {
+    getWhatIfScenarios(controller.signal, version)
+      .then((names) => {
         if (controller.signal.aborted) return
-        if (version && body.data_version !== version)
-          throw new Error('데이터가 바뀌었습니다. 새로고침해 주세요.')
-        const names = body.items.map((item) => item.scenario_id)
         setScenarios(names.length ? names : ['original'])
         setSettings((previous) => names.includes(previous.scenario_id)
           ? previous : { ...previous, scenario_id: 'original' })
@@ -77,6 +74,7 @@ export default function WhatIfPanel({ version, onSelect }) {
 
   async function recompute(event) {
     event.preventDefault()
+    if (loading || !scenarios?.includes(settings.scenario_id)) return
     pending.current?.abort()
     const controller = new AbortController()
     pending.current = controller
@@ -145,8 +143,9 @@ export default function WhatIfPanel({ version, onSelect }) {
         </label>
         <label>
           시나리오
-          <select name="scenario_id" value={settings.scenario_id} onChange={change}>
-            {scenarios.map((name) => (
+          <select name="scenario_id" value={scenarios ? settings.scenario_id : ''} onChange={change} disabled={!scenarios}>
+            {!scenarios && <option value="">시나리오를 불러오는 중…</option>}
+            {scenarios?.map((name) => (
               <option key={name} value={name}>{name}</option>
             ))}
           </select>
@@ -159,7 +158,7 @@ export default function WhatIfPanel({ version, onSelect }) {
             ))}
           </select>
         </label>
-        <button type="submit" disabled={loading}>
+        <button type="submit" disabled={loading || !scenarios}>
           {loading ? '계산 중…' : '다시 계산'}
         </button>
       </form>
@@ -215,6 +214,11 @@ export default function WhatIfPanel({ version, onSelect }) {
             </p>
           )}
 
+          <p className="view-note">
+            주입 정답에 없는 탐지를 실험상 오탐으로 셉니다. 실제 연구의 이상 여부와는
+            다릅니다. 원본·미끼 시나리오는 정답이 없어 Recall을 계산하지 않습니다.
+            기관 이름을 누르면 원본 타임라인으로 이동합니다.
+          </p>
           <h3>
             바뀐 탐지 <span className="unit">{result.total}건</span>
           </h3>

@@ -14,8 +14,7 @@ Python 3.12와 Node.js·npm이 필요하며, Flask와 React를 **터미널 두 �
 터미널 1 — Flask:
 
 ```bash
-source .venv/bin/activate
-python -m flask --app web.app run --debug --port 5001
+.venv/bin/python -m flask --app web.app run --debug --port 5001
 ```
 
 터미널 2 — React:
@@ -67,6 +66,10 @@ React 최초 패키지 설치는 `frontend/`에서 `npm ci`로 진행합니다.
 국가별 중복 제거 집계와 보정 전후 실험 결과를 포함합니다.
 
 ## 문서
+
+- [최종 검증 결과와 남은 팀 확인](docs/final-validation.md)
+- [발표 시연 순서와 확인 수치](docs/demo-guide.md)
+- [탐지 실험 평가 보고서](docs/Project7_Final_Evaluation.md)
 
 - [분석 화면·What-if 통합 및 검증 기록](docs/frontend-analysis-progress.md)
 

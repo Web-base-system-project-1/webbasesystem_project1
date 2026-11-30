@@ -37,8 +37,8 @@ export default function CooperationMatrix({
       </p>
       {!data.items.length ? (
         <p role="status">
-          선택한 조건의 협력 관계가 없습니다. 기관 선택이나 국가 조건을 해제해
-          보세요.
+          선택한 조건의 협력 관계가 없습니다. 연도·유형·기관·국가 조건을
+          조정해 보세요.
         </p>
       ) : (
         <div className="table-scroll">

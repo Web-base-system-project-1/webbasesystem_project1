@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { defaultSettings, postWhatIf } from '../src/api/whatif.js'
+import { defaultSettings, getWhatIfScenarios, postWhatIf } from '../src/api/whatif.js'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch })
@@ -34,4 +34,28 @@ test('preserves structured What-if failures and cancellation', async () => {
   const aborted = new DOMException('cancelled', 'AbortError')
   globalThis.fetch = async () => ({ json: async () => { throw aborted } })
   await assert.rejects(postWhatIf(defaultSettings()), (actual) => actual === aborted)
+})
+
+test('offers only original calculation when reproducible experiments are unavailable', async () => {
+  globalThis.fetch = async (path) => {
+    assert.equal(path, '/api/experiments')
+    return Response.json({ error: { message: '저장된 실험 결과가 없습니다.' } }, { status: 409 })
+  }
+  assert.deepEqual(await getWhatIfScenarios(undefined, 'example'), ['original'])
+})
+
+test('keeps original selectable and deduplicates validated saved runs', async () => {
+  globalThis.fetch = async () => Response.json({ data_version: 'current', items: [
+    { scenario_id: 'step_x3' }, { scenario_id: 'step_x3' }, { scenario_id: 'original' },
+  ] })
+  assert.deepEqual(await getWhatIfScenarios(undefined, 'current'), ['original', 'step_x3'])
+  await assert.rejects(getWhatIfScenarios(undefined, 'old'), /데이터가 바뀌/)
+})
+
+test('does not hide server failures as an empty What-if scenario list', async () => {
+  globalThis.fetch = async () => Response.json({ error: { message: '서버 오류' } }, { status: 503 })
+  await assert.rejects(getWhatIfScenarios(), { status: 503, message: '서버 오류' })
+  const aborted = new DOMException('cancelled', 'AbortError')
+  globalThis.fetch = async () => { throw aborted }
+  await assert.rejects(getWhatIfScenarios(), (error) => error === aborted)
 })
