@@ -29,7 +29,7 @@ export default function WhatIfPanel({ version, onSelect }) {
   const [settings, setSettings] = useState({
     ...defaultSettings(), scenario_id: 'step_x3',
   })
-  const [scenarios, setScenarios] = useState(['original'])
+  const [scenarios, setScenarios] = useState(null)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -74,6 +74,7 @@ export default function WhatIfPanel({ version, onSelect }) {
 
   async function recompute(event) {
     event.preventDefault()
+    if (loading || !scenarios?.includes(settings.scenario_id)) return
     pending.current?.abort()
     const controller = new AbortController()
     pending.current = controller
@@ -142,8 +143,9 @@ export default function WhatIfPanel({ version, onSelect }) {
         </label>
         <label>
           시나리오
-          <select name="scenario_id" value={settings.scenario_id} onChange={change}>
-            {scenarios.map((name) => (
+          <select name="scenario_id" value={scenarios ? settings.scenario_id : ''} onChange={change} disabled={!scenarios}>
+            {!scenarios && <option value="">시나리오를 불러오는 중…</option>}
+            {scenarios?.map((name) => (
               <option key={name} value={name}>{name}</option>
             ))}
           </select>
@@ -156,7 +158,7 @@ export default function WhatIfPanel({ version, onSelect }) {
             ))}
           </select>
         </label>
-        <button type="submit" disabled={loading}>
+        <button type="submit" disabled={loading || !scenarios}>
           {loading ? '계산 중…' : '다시 계산'}
         </button>
       </form>
